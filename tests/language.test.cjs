@@ -54,3 +54,41 @@ console.log(`PASS ${en ? 'English' : 'Korean'} labels, dynamic text, API errors 
     assert.ok(nodes.cycleStatus.textContent.includes(en ? 'next load' : '다음 빨래'));
     console.log('PASS cycle status renders both optional warnings without untranslated text');
 })();
+
+(async () => {
+    const elements = Object.fromEntries(['cycleStatus', 'programmeStatus', 'programmeEstimate'].map(
+        id => [id, {textContent: '', hidden: false}]));
+    let modeChange;
+    elements.programmeMode = {
+        value: 'wash_dry',
+        options: ['wash_dry', 'wash', 'dry'].map(value => ({value})),
+        addEventListener(name, handler) { modeChange = handler; },
+    };
+    const now = Date.parse('2026-11-30T14:20:00Z');
+    class Clock extends Date { static now() { return now; } }
+    const data = {phase:'RUNNING', fresh:true, start_known:false, sms_ready:true, sms_status:'pending'};
+    vm.runInNewContext(fs.readFileSync(path.join(root, 'static/cycle.js'), 'utf8'), {
+        window: context.window, document:{getElementById:id=>elements[id]},
+        Date:Clock, AbortSignal, setTimeout(){},
+        fetch:async()=>({ok:true,json:async()=>data}),localStorage:{getItem(){},setItem(){}},
+    });
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(elements.programmeStatus.textContent, en ? 'Running · start time unknown' : '가동 중 · 시작 시각 미확인');
+    assert.equal(elements.programmeEstimate.hidden, true);
+    data.drying_started_at = Date.parse('2026-11-30T13:00:00Z') / 1000;
+    modeChange();
+    assert.equal(elements.programmeStatus.textContent,en ? 'Drying' : '건조 중');
+    assert.equal(elements.programmeEstimate.hidden,false);
+    assert.equal(elements.programmeEstimate.textContent,
+        en ? 'Estimated finish 14:45 · about 25 min away' : '예상 종료 14:45 · 약 25분 후');
+    elements.programmeMode.value='wash';
+    modeChange();
+    assert.equal(elements.programmeEstimate.hidden,true);
+    data.start_known=true;
+    data.activity_started_at='2026-11-30T13:00:00Z';
+    modeChange();
+    assert.equal(elements.programmeStatus.textContent,en ? 'Washing' : '세탁 중');
+    assert.equal(elements.programmeEstimate.textContent,
+        en ? 'Estimated finish 14:40 · about 20 min away' : '예상 종료 14:40 · 약 20분 후');
+    console.log('PASS mode selection and estimates after an unknown start');
+})();

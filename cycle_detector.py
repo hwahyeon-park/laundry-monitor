@@ -9,11 +9,15 @@ from uuid import uuid4
 
 from flask import jsonify
 from notifications import Conflict, sms_configured
+from cycle_progress import knows_start, observe_idle, observe_stage
 
 log = logging.getLogger(__name__)
 RULES = dict(version='2026-10-07-v1', quiet_rms=0.008, active_rms=0.012,
              quiet_seconds=180, quiet_fraction=0.95, min_cycle_seconds=600,
              max_gap_seconds=15, max_age_seconds=30)
+EARLY_FINISH_START = 25 * 60
+EARLY_FINISH_END = 35 * 60
+EARLY_QUIET_SECONDS = 9 * 60
 
 
 def now():
@@ -166,8 +170,10 @@ class CycleDetector:
                 if last is not None and t <= last:
                     return None
                 points = alerts.get('points', [])
-                if last is not None and t - last > RULES['max_gap_seconds']:
+                gap = last is not None and t - last > RULES['max_gap_seconds']
+                if gap:
                     points = []
+                observe_idle(alerts, t, rms, gap)
                 points = [p for p in points if p[0] >= t - 60] + [[t, rms]]
                 alerts.update(points=points, last_at=t)
                 active = [p for p in points if p[1] >= RULES['active_rms']]
@@ -176,6 +182,7 @@ class CycleDetector:
                 start = stamp(datetime.fromtimestamp(active[0][0], timezone.utc))
                 d = dict(phase='RUNNING', started_at=start, activity_started_at=start,
                          activity_at=stamp(at), mode='unspecified', rules=dict(RULES),
+                         start_known=knows_start(alerts, active[0][0]),
                          processor=self.processor, points=points[:-1], activity_confirmed=True,
                          last_at=None, gaps=0, observed_end_at=None)
                 c = dict(recipient_ids=list(alerts['recipient_ids']), status='pending',
@@ -184,18 +191,24 @@ class CycleDetector:
                 state['cycles'][cid] = c
                 state['current'] = cid
                 alerts.update(points=[], last_at=None)
+                alerts.pop('idle_since', None)
+                alerts.pop('idle_exit', None)
 
             rules = d['rules']
             last = parse(d['last_at']) if d['last_at'] else None
             if last and at <= last:
                 return None
-            if last and (at - last).total_seconds() > rules['max_gap_seconds']:
+            gap = bool(last and (at - last).total_seconds() > rules['max_gap_seconds'])
+            if gap:
                 d['points'] = []
                 d['gaps'] += 1
             t = at.timestamp()
-            points = [p for p in d['points'] if p[0] >= t - rules['quiet_seconds']]
-            points.append([t, rms])
-            d.update(points=points, last_at=stamp(at), rms=rms,
+            if not d['activity_confirmed']:
+                observe_idle(d, t, rms, gap)
+            history = [p for p in d['points'] if p[0] >= t - max(EARLY_QUIET_SECONDS, rules['quiet_seconds'])]
+            history.append([t, rms])
+            points = [p for p in history if p[0] >= t - rules['quiet_seconds']]
+            d.update(points=history, last_at=stamp(at), rms=rms,
                      last_processed_at=stamp(self.clock()), record_age_seconds=age)
             recent = [p for p in points if p[0] >= t - 60]
             if (len(recent) >= 10 and recent[-1][0] - recent[0][0] >= 50
@@ -204,7 +217,12 @@ class CycleDetector:
                     d['activity_at'] = stamp(at)
                     first = next(p[0] for p in recent if p[1] >= rules['active_rms'])
                     d['activity_started_at'] = stamp(datetime.fromtimestamp(first, timezone.utc))
+                    d['start_known'] = knows_start(d, first)
                 d['activity_confirmed'] = True
+                d.pop('early_quiet_hold', None)
+            activity_start = parse(d.get('activity_started_at', d['started_at'])).timestamp()
+            if d['activity_confirmed']:
+                observe_stage(d, t, rms, record['payload'].get('temperature'), activity_start, gap)
             ratio = sum(p[1] < rules['quiet_rms'] for p in points) / len(points)
             span = points[-1][0] - points[0][0]
             d['quiet_fraction'] = ratio
@@ -212,9 +230,20 @@ class CycleDetector:
             d['phase'] = 'RUNNING' if d['activity_confirmed'] else 'ARMED'
             if d['activity_confirmed'] and ratio >= .8:
                 d['phase'] = 'QUIET_CANDIDATE'
-            if (d['activity_confirmed'] and (at - parse(d.get('activity_started_at', d['started_at']))).total_seconds() >= rules['min_cycle_seconds']
+            elapsed = t - activity_start
+            if (d['activity_confirmed'] and elapsed >= rules['min_cycle_seconds']
                     and span >= rules['quiet_seconds'] - 6 and len(points) >= 33
                     and ratio >= rules['quiet_fraction']):
+                if EARLY_FINISH_START <= elapsed < EARLY_FINISH_END:
+                    d['early_quiet_hold'] = True
+                if d.get('early_quiet_hold'):
+                    extended = [p for p in history if p[0] >= t - EARLY_QUIET_SECONDS]
+                    ratio = sum(p[1] < rules['quiet_rms'] for p in extended) / len(extended)
+                    span = extended[-1][0] - extended[0][0]
+                    if span < EARLY_QUIET_SECONDS - 6 or ratio < rules['quiet_fraction']:
+                        d['phase'] = 'QUIET_CANDIDATE'
+                        return None
+                    points = extended
                 d.update(phase='FINISHED', detected_end_at=stamp(at), decision=dict(
                     rms=rms, quiet_fraction=ratio, window_seconds=span, batches=len(points)))
                 c['revision'] += 1
@@ -305,7 +334,10 @@ class CycleDetector:
             return dict(phase=(d.get('phase', 'NOT_STARTED') if enabled else 'OFF'),
                         alerts_enabled=enabled, auto_repeat=enabled, fresh=bool(fresh),
                         sms_status=c.get('status', 'pending'),
-                        **{k: d.get(k) for k in ['mode', 'started_at', 'activity_at', 'observed_end_at',
+                        start_known=bool(d.get('start_known')),
+                        drying_started_at=d.get('drying_started_at'),
+                        drying_transition=bool(d.get('progress', {}).get('transition_at')),
+                        **{k: d.get(k) for k in ['mode', 'started_at', 'activity_started_at', 'activity_at', 'observed_end_at',
                             'detected_end_at', 'rms', 'quiet_fraction', 'window_seconds', 'gaps',
                             'processor', 'last_processed_at', 'record_age_seconds']})
         result = self.service.store.transact(read)

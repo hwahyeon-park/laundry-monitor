@@ -59,6 +59,42 @@ class DetectorTests(unittest.TestCase):
         self.assertNotEqual(self.service.current()['detection']['phase'],'FINISHED')
         self.post.assert_not_called()
 
+    def test_early_finish_hold_survives_restart_and_resumes_same_cycle(self):
+        self.active(1560)
+        for t in range(1565, 1980, 5):
+            self.feed(t, .0065)
+        self.assertTrue(self.service.current()['detection']['early_quiet_hold'])
+        self.post.assert_not_called()
+        self.detector = CycleDetector(self.service, lambda: self.time)
+        for t in range(1980, 2400, 5):
+            self.feed(t, .02)
+        self.assertEqual(self.service.current()['cycle_id'], self.cid)
+        self.assertNotIn('early_quiet_hold', self.service.current()['detection'])
+        for t in range(2400, 2600, 5):
+            self.feed(t, .0065)
+        self.assertEqual(self.service.current()['detection']['phase'], 'FINISHED')
+        self.assertEqual(self.post.call_count, 2)
+
+    def test_early_finish_can_confirm_after_extended_quiet(self):
+        self.active(1560)
+        for t in range(1565, 2110, 5):
+            self.feed(t, .0065)
+        self.assertEqual(self.service.current()['detection']['phase'], 'FINISHED')
+        self.assertEqual(self.post.call_count, 2)
+
+    def test_start_time_requires_an_observed_idle_period(self):
+        self.active(60)
+        self.assertFalse(self.detector.public_status()['start_known'])
+
+    def test_start_time_is_available_after_an_observed_idle_period(self):
+        for t in range(0, 70, 5):
+            self.feed(t, .0065)
+        for t in range(70, 150, 5):
+            self.feed(t, .02)
+        status = self.detector.public_status()
+        self.assertTrue(status['start_known'])
+        self.assertEqual(status['activity_started_at'], '2026-10-07T08:01:10Z')
+
     def test_gap_and_stale_replay_are_not_quiet(self):
         self.active()
         for t in range(605,700,5): self.feed(t,.0065)

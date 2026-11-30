@@ -117,6 +117,21 @@
     <p id="replayNotice" aria-live="polite"></p>
 </section>
 
+<section class="dashboard-panel programme-panel" aria-labelledby="programmeTitle">
+    <div class="programme-header">
+        <h2 id="programmeTitle">세탁기 진행 상황</h2>
+        <label for="programmeMode">표시할 코스
+            <select id="programmeMode">
+            <option value="wash_dry">세탁+건조</option>
+            <option value="wash">세탁만</option>
+            <option value="dry">건조만</option>
+            </select>
+        </label>
+    </div>
+    <p id="programmeStatus" role="status"></p>
+    <p id="programmeEstimate" hidden></p>
+</section>
+
 <section id="notificationPanel" aria-labelledby="notificationTitle">
     <div class="notification-header">
         <h2 id="notificationTitle">세탁 알림</h2>
