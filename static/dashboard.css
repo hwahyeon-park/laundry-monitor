@@ -35,3 +35,32 @@
     .history-controls select { flex: 1; min-width: 0; }
     .chart-surface { height: 300px; padding: 8px; }
 }
+
+.programme-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+}
+
+.programme-header label {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.programme-header select {
+    font: inherit;
+    padding: 0.3rem;
+}
+
+#programmeStatus {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+}
+
+#programmeEstimate {
+    margin: 0.25rem 0 0;
+}

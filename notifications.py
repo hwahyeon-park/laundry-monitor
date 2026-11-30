@@ -19,31 +19,115 @@ class SmsSendError(RuntimeError):
     """Safe diagnostic text: never includes credentials or full phone numbers."""
 
 
-ENCOURAGEMENTS = (
-    'The washing machine believes in you.',
-    'Ahja ahja hwaiting!',
-    'Sending you a tiny bit of good luck!',
-    '세상이 거지같을땐 하이랜드 소를 생각해',
-)
-
-COMPLETION_HEADER = '[SEtakgi KEY] Laundry is finished!'
-
-# Fixed, reviewed variants: each complete body fits one SMS segment.
 SMS_VARIANTS = (
-    dict(id='believing-cat', encouragement='The washing machine believes in you.', art=' /\\_/\\\n( o.o )\n > ^ <'),
-    dict(id='hwaiting', encouragement='Ahja ahja hwaiting!', art='(ง •̀_•́)ง'),
-    dict(id='lucky-rabbit', encouragement='Sending you a tiny bit of good luck!', art=' (\\_/)\n (o.o)\n / > <'),
-    dict(id='highland-cow', encouragement='세상이 거지같을땐 하이랜드 소를 생각해', art='(^(oo)^)'),
-    dict(id='little-cat', encouragement='', art=' /\\_/\\\n( o.o )\n > ^ <'),
-    dict(id='heart-rabbit', encouragement='', art=' (\\_/)\n( •ㅅ• )\n /づ♡'),
-    dict(id='heart-bear', encouragement='', art='ʕ•ᴥ•ʔ\n /つ♡'),
-    dict(id='little-cow', encouragement='', art=' ^__^\n (oo)\\____\n (__)\\    )\\\n     ||--||'),
-    dict(id='long-cat', encouragement='', art=' A___A\n| o.o |\n| > < |\n|     |\n|     |\n|     |\n U---U'),
-    dict(id='little-duck', encouragement='', art="  __\n<(o )___\n ( ._> /\n  '---'"),
+    dict(
+        id='verse-ecclesiastes-3-1',
+        body=(
+            '빨래 끝! 빨래를 돌릴 때가 있고, 꺼낼 때가 있나니.\n'
+            '“범사에 기한이 있고 천하 만사가 다 때가 있나니” (전도서 3:1)\n'
+            '“For everything there is a season, and a time for every purpose under heaven:” (Ecclesiastes 3:1)'
+        ),
+    ),
+    dict(
+        id='verse-2-corinthians-5-17',
+        body=(
+            '빨래 끝! 얼룩이 사라졌어요!\n'
+            '“이전 것은 지나갔으니 보라 새 것이 되었도다” (고린도후서 5:17)\n'
+            '“The old things have passed away. Behold, all things have become new.” (2 Corinthians 5:17)'
+        ),
+    ),
+    dict(
+        id='verse-matthew-11-28',
+        body=(
+            '빨래 끝! 오늘 할 일 - 세탁 -> 완료\n'
+            '“내가 너희를 쉬게 하리라” (마태복음 11:28)\n'
+            '“I will give you rest.” (Matthew 11:28)'
+        ),
+    ),
+    dict(
+        id='verse-luke-6-31',
+        body=(
+            '빨래 끝! 룸메에게 빈 세탁기의 기쁨을 선물해 주세요.\n'
+            '“남에게 대접을 받고자 하는 대로 너희도 남을 대접하라” (누가복음 6:31)\n'
+            '“As you would like people to do to you, do exactly so to them.” (Luke 6:31)'
+        ),
+    ),
+    dict(
+        id='verse-proverbs-3-6',
+        body=(
+            '빨래 끝! 목적지는 세탁기 앞입니다.\n'
+            '“너는 범사에 그를 인정하라 그리하면 네 길을 지도하시리라” (잠언 3:6)\n'
+            '“In all your ways acknowledge him, and he will make your paths straight.” (Proverbs 3:6)'
+        ),
+    ),
+    dict(
+        id='verse-nehemiah-8-10',
+        body=(
+            '빨래 끝! 오늘 기뻐할 일 하나 추가요.\n'
+            '“여호와로 인하여 기뻐하는 것이 너희의 힘이니라” (느헤미야 8:10)\n'
+            '“the joy of the LORD is your strength.” (Nehemiah 8:10)'
+        ),
+    ),
+    dict(
+        id='verse-amos-5-4',
+        body=(
+            '빨래 끝! 오늘 내 마음은 뭘 찾고 있었는지 잠깐 돌아봐요.\n'
+            '“나를 찾으라 그리하면 살리라” (아모스 5:4)\n'
+            '“Seek me, and you will live” (Amos 5:4)'
+        ),
+    ),
+    dict(
+        id='verse-psalm-33-11',
+        body=(
+            '오늘 계획이 좀 꼬였어도, 빨래 하나는 끝났어요.\n'
+            '“여호와의 계획은 영원히 서고 그의 생각은 대대에 이르리로다” (시편 33:11)\n'
+            '“The counsel of the LORD stands fast forever, the thoughts of his heart to all generations.” (Psalm 33:11)'
+        ),
+    ),
+    dict(
+        id='verse-romans-14-17',
+        body=(
+            '빨래 끝! 우리 집의 평화를 위해 빨래를 꺼내 주세요.\n'
+            '“오직 성령 안에 있는 의와 평강과 희락이라” (로마서 14:17)\n'
+            '“righteousness, peace, and joy in the Holy Spirit.” (Romans 14:17)'
+        ),
+    ),
+    dict(
+        id='verse-galatians-6-18',
+        body=(
+            '빨래 끝! 빨래 챙기고, 남은 하루도 은혜 가운데 보내세요.\n'
+            '“형제들아 우리 주 예수 그리스도의 은혜가 너희 심령에 있을지어다 아멘” (갈라디아서 6:18)\n'
+            '“The grace of our Lord Jesus Christ be with your spirit, brothers. Amen.” (Galatians 6:18)'
+        ),
+    ),
+    dict(
+        id='verse-1-timothy-4-5',
+        body=(
+            '세탁 끝! 빨래는 꺼내고, 과자는 기도하고 먹어요.\n'
+            '“하나님의 말씀과 기도로 거룩하여짐이라” (디모데전서 4:5)\n'
+            '“For it is sanctified through the word of God and prayer.” (1 Timothy 4:5)'
+        ),
+    ),
+    dict(
+        id='verse-galatians-6-9',
+        body=(
+            '빨래 끝! 이제 진짜 인내가 필요한 시간. 빨래 개기.\n'
+            '“우리가 선을 행하되 낙심하지 말지니” (갈라디아서 6:9)\n'
+            '“Let’s not be weary in doing good” (Galatians 6:9)'
+        ),
+    ),
+    dict(
+        id='verse-numbers-6-25',
+        body=(
+            '빨래 끝! 따뜻한 빨래 챙기고, 남은 하루도 평안하길 바라요.\n'
+            '“여호와는 그의 얼굴을 네게 비추사 은혜 베푸시기를 원하며” (민수기 6:25)\n'
+            '“The LORD make his face to shine on you, and be gracious to you” (Numbers 6:25)'
+        ),
+    ),
 )
 
 def completion_message(variant):
-    return '\n'.join(part for part in (COMPLETION_HEADER, variant['encouragement'], variant['art']) if part)
+    return variant['body']
 
 
 SMS_LABELS = {'puresms': 'PureSMS', 'smsworks': 'The SMS Works', 'textbee': 'TextBee'}
@@ -330,7 +414,7 @@ class NotificationService:
         if not 200 <= response.status_code < 300:
             raise SmsSendError(f'{SMS_LABELS[provider]} 인증 확인 HTTP {response.status_code}. SMS는 발송하지 않았습니다.')
 
-    def send_sms(self, recipient, test=False, *, encouragement=None, message=None):
+    def send_sms(self, recipient, test=False, *, message=None):
         """Official REST request; no redirects or automatic retries."""
         self.validate_sms(recipient)
         provider, key, sender = sms_config(self.env)
@@ -338,8 +422,6 @@ class NotificationService:
             content = '[TEST] Laundry Monitor SMS connection test.'
         elif message is not None:
             content = message
-        elif encouragement is not None:
-            content = COMPLETION_HEADER + '\n' + encouragement
         else:
             content = completion_message(secrets.choice(SMS_VARIANTS))
         phone = self.recipients[recipient]['phone']
@@ -407,15 +489,8 @@ class NotificationService:
                 return None
             cycle['status'] = 'claimed'
             cycle['revision'] += 1
-            if 'sms_message' not in cycle:
-                if 'encouragement' in cycle:
-                    # Preserve an already chosen legacy message, without adding art.
-                    cycle['sms_message'] = COMPLETION_HEADER + '\n' + cycle['encouragement']
-                    cycle['sms_variant'] = 'legacy'
-                else:
-                    cycle['sms_message'] = completion_message(variant)
-                    cycle['sms_variant'] = variant['id']
-                    cycle['encouragement'] = variant['encouragement']
+            cycle['sms_message'] = completion_message(variant)
+            cycle['sms_variant'] = variant['id']
             return list(cycle['recipient_ids']), cycle['sms_message']
         claimed = self.store.transact(claim)
         if claimed is None:

@@ -16,6 +16,7 @@ I built a laundry monitoring and notification system for my flatmates and me to 
 - Sends completion notifications through TextBee and an Android phone's SIM, even when the dashboard is closed.
 - Lets household members select recipients behind a shared password (PIN), keep their preferences for the next load, or turn notifications off.
 - Provides English and Korean interfaces.
+- Shows washing and drying progress, the estimated finish time, and the minutes remaining on the web dashboard. (11/30 Update)
 
 <details>
 <summary>View the dashboard / 대시보드 보기</summary>
@@ -39,6 +40,7 @@ Azure Functions stores summaries of sensor data batches and detects cycle comple
 ### How completion is detected
 
 The detector uses vibration RMS and timing rules. It first confirms sustained activity, waits until at least ten minutes have passed since activity began, then checks whether the latest three minutes meet the quiet criteria. Missing data does not count as a quiet machine. New activity starts the next cycle with the saved recipients.
+If the first completion check passes 25–35 minutes after activity begins, the detector waits for about nine minutes of low vibration before confirming completion. If sustained movement resumes during that time, monitoring continues for the same cycle. (11/30 Update)
 
 <details>
 <summary>View the completion-detection flow / 완료 감지 흐름도 보기</summary>
@@ -69,7 +71,7 @@ The detector uses vibration RMS and timing rules. It first confirms sustained ac
 
 Detection is based on vibration patterns rather than identifying the washing programme. In use, I found that long pauses within a programme and sensor placement can affect completion detection. Recording a send attempt helps avoid duplicate requests, but an interruption immediately afterwards can leave a message unsent. Provider acceptance also does not confirm delivery to the recipient's phone.
 
-This repository contains the web app and shared detection and notification code. The [ESP32 firmware](https://github.com/hwahyeon-park/laundry-esp) is documented separately.
+The Flask dashboard is at the root of this repository, and the Azure Functions source is in `laundry-writer/`. The [ESP32 firmware](https://github.com/hwahyeon-park/laundry-esp) is documented separately.
 
 ---
 
@@ -85,6 +87,7 @@ This repository contains the web app and shared detection and notification code.
 - 웹페이지를 닫아도 TextBee와 Android 휴대폰의 SIM을 통해 전송되는 완료 알림 문자
 - 공통 비밀번호(PIN)로 보호되는 수신자 선택, 다음 세탁에도 유지되는 설정, 알림 끄기
 - 한국어·영어 화면 지원
+- 웹 대시보드에서 세탁·건조 진행 상태, 예상 종료 시각, 남은 시간을 표시 (11/30 Update)
 
 대시보드 화면은 위의 **대시보드 보기**에서 확인할 수 있습니다.
 
@@ -97,6 +100,7 @@ Azure Function이 센서 데이터 묶음의 요약을 저장하고 완료를 �
 ### 완료 감지 방식
 
 진동 RMS와 시간 조건으로 완료를 판단합니다. 먼저 지속적인 진동으로 동작 시작을 확인한 뒤, 시작 후 최소 10분이 지났는지와 최근 3분이 정지 조건을 만족하는지 확인합니다. 통신이 끊겨 데이터가 없는 시간을 정지 상태로 계산하지 않으며, 새로운 동작이 확인되면 기존 수신자 설정으로 다음 사이클을 감지합니다.
+가동 후 25~35분 사이에 처음 완료 조건을 충족하면, 약 9분간 저진동 상태가 이어지는지 확인한 뒤 완료로 판정합니다. 그사이 지속적인 움직임이 다시 감지되면 같은 사이클의 모니터링을 이어갑니다. (11/30 Update)
 
 자세한 흐름은 위 [완료 감지 도식](#how-completion-is-detected)에서 볼 수 있습니다.
 
@@ -122,4 +126,4 @@ Azure Function이 센서 데이터 묶음의 요약을 저장하고 완료를 �
 
 세탁 코스 자체를 인식하는 대신 진동 패턴으로 판단합니다. 실제 사용 과정에서 코스에 따른 긴 일시정지나 센서 위치가 완료 감지에 영향을 주는 것을 확인했습니다. 발송 시도를 먼저 기록하면 중복 요청을 줄일 수 있지만, 기록 직후 서버가 중단되면 문자가 누락될 수 있습니다. SMS 제공자가 요청을 접수했다는 응답도 수신 휴대폰에 실제로 도착했다는 뜻은 아닙니다.
 
-이 저장소는 웹 앱과 공통 감지·알림 코드를 담고 있습니다. [ESP32 펌웨어](https://github.com/hwahyeon-park/laundry-esp)는 별도로 정리했습니다.
+Flask 웹 대시보드는 저장소 루트에 있고, Azure Functions 소스는 `laundry-writer/`에 있습니다. [ESP32 펌웨어](https://github.com/hwahyeon-park/laundry-esp)는 별도 저장소에 정리했습니다.

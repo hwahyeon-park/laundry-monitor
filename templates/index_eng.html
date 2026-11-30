@@ -117,6 +117,21 @@
     <p id="replayNotice" aria-live="polite"></p>
 </section>
 
+<section class="dashboard-panel programme-panel" aria-labelledby="programmeTitle">
+    <div class="programme-header">
+        <h2 id="programmeTitle">Laundry progress</h2>
+        <label for="programmeMode">Programme to display
+            <select id="programmeMode">
+            <option value="wash_dry">Wash &amp; dry</option>
+            <option value="wash">Wash only</option>
+            <option value="dry">Dry only</option>
+            </select>
+        </label>
+    </div>
+    <p id="programmeStatus" role="status"></p>
+    <p id="programmeEstimate" hidden></p>
+</section>
+
 <section id="notificationPanel" aria-labelledby="notificationTitle">
     <div class="notification-header">
         <h2 id="notificationTitle">Laundry notifications</h2>
@@ -301,7 +316,19 @@
   "\uc54c\ub9bc\uc774 \uaebc\uc838 \uc788\uc5b4\uc694. \uc218\uc2e0\uc790\ub97c \ud655\uc778\ud558\uace0 \uc54c\ub9bc\uc744 \ucf1c\uc138\uc694.": "Notifications are off. Check the recipients and enable notifications to resume.",
   "\uc54c\ub9bc\uc744 \uaed0\uc5b4\uc694. \ub2e4\uc2dc \ucf24 \ub54c\uae4c\uc9c0 \ubb38\uc790\ub97c \ubcf4\ub0b4\uc9c0 \uc54a\uc544\uc694.": "Notifications are off until you enable them again.",
   "\uc54c\ub9bc \uaebc\uc9d0": "Notifications off",
-  "\uc644\ub8cc \uc54c\ub9bc \ucc98\ub9ac\ub428 \u00b7 \ub2e4\uc74c \ube68\ub798 \ub300\uae30": "Cycle complete \u00b7 Waiting for the next load"
+  "\uc644\ub8cc \uc54c\ub9bc \ucc98\ub9ac\ub428 \u00b7 \ub2e4\uc74c \ube68\ub798 \ub300\uae30": "Cycle complete \u00b7 Waiting for the next load",
+  "\uac00\ub3d9 \ub300\uae30": "Waiting for a cycle",
+  "\uc13c\uc11c \ub370\uc774\ud130 \ub300\uae30 \uc911": "Waiting for sensor data",
+  "\uac00\ub3d9 \uc0c1\ud0dc \ud655\uc778 \ud544\uc694": "Check cycle status",
+  "\uac00\ub3d9 \uc911 \u00b7 \uc2dc\uc791 \uc2dc\uac01 \ubbf8\ud655\uc778": "Running \u00b7 start time unknown",
+  "\uac74\uc870 \uc804\ud658 \ud655\uc778 \uc911": "Checking for drying",
+  "\uc885\ub8cc \ud655\uc778 \uc911": "Checking for completion",
+  "\uc138\ud0c1 \uc911": "Washing",
+  "\uac74\uc870 \uc911": "Drying",
+  "\uc644\ub8cc": "Complete",
+  "\uc608\uc0c1 \uc2dc\uac04 \ucd08\uacfc \u00b7 \uac00\ub3d9 \uc911": "Past estimated finish \u00b7 still running",
+  "\uc608\uc0c1 \uc885\ub8cc {0} \u00b7 \uc57d {1}\ubd84 \ud6c4": "Estimated finish {0} \u00b7 about {1} min away",
+  "\uc608\uc0c1 \uc885\ub8cc {0} \u00b7 \uc57d 1\ubd84 \ud6c4": "Estimated finish {0} \u00b7 about 1 min away"
 }
 </script>
 <script src="/static/i18n.js"></script>
